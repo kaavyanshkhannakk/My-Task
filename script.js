@@ -1,190 +1,148 @@
-// Task Tracker - beginner-friendly JavaScript
-// Tasks are stored in the browser's localStorage so they remain after refresh.
-
-const STORAGE_KEY = "taskflow-tasks";
+// My Task List - Task Tracker
 
 const taskForm = document.getElementById("taskForm");
 const taskInput = document.getElementById("taskInput");
 const taskList = document.getElementById("taskList");
-const emptyState = document.getElementById("emptyState");
-const totalCount = document.getElementById("totalCount");
-const completedCount = document.getElementById("completedCount");
-const pendingCount = document.getElementById("pendingCount");
-const footerCount = document.getElementById("footerCount");
-const clearCompletedButton = document.getElementById("clearCompleted");
-const filterButtons = document.querySelectorAll(".filter-button");
-const todayLabel = document.getElementById("todayLabel");
+const taskCount = document.getElementById("taskCount");
+const emptyMessage = document.getElementById("emptyMessage");
+const filterButtons = document.querySelectorAll(".filter");
 
-// Load saved tasks when the page starts.
-let tasks = loadTasks();
+// Load tasks saved in the browser. If there are no saved tasks, use an empty array.
+let tasks = JSON.parse(localStorage.getItem("myTasks")) || [];
 let currentFilter = "all";
 
-// Show today's date in the header.
-todayLabel.textContent = new Date().toLocaleDateString("en-IN", {
-  weekday: "short",
-  day: "numeric",
-  month: "short"
-});
-
-// Read tasks safely from localStorage.
-function loadTasks() {
-  try {
-    const savedTasks = localStorage.getItem(STORAGE_KEY);
-    return savedTasks ? JSON.parse(savedTasks) : [];
-  } catch (error) {
-    console.error("Could not load saved tasks:", error);
-    return [];
-  }
-}
-
-// Save the latest tasks to localStorage.
-function saveTasks() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-}
-
-// Add a new task when the form is submitted.
+// Add a task when the form is submitted.
 taskForm.addEventListener("submit", function (event) {
   event.preventDefault();
 
   const taskName = taskInput.value.trim();
-  if (taskName === "") return;
+
+  if (taskName === "") {
+    return;
+  }
 
   const newTask = {
     id: Date.now(),
-    text: taskName,
+    name: taskName,
     completed: false
   };
 
-  tasks.unshift(newTask);
+  tasks.push(newTask);
   saveTasks();
-  renderTasks();
+  showTasks();
 
   taskInput.value = "";
-  taskInput.focus();
 });
 
-// Update the task list and the counters on the page.
-function renderTasks() {
+// Save the task array in localStorage.
+function saveTasks() {
+  localStorage.setItem("myTasks", JSON.stringify(tasks));
+}
+
+// Display tasks according to the selected filter.
+function showTasks() {
   taskList.innerHTML = "";
 
-  const visibleTasks = tasks.filter(function (task) {
-    if (currentFilter === "pending") return !task.completed;
-    if (currentFilter === "completed") return task.completed;
-    return true;
-  });
+  let filteredTasks = tasks;
 
-  visibleTasks.forEach(function (task) {
-    const listItem = document.createElement("li");
-    listItem.className = "task-item";
-    if (task.completed) listItem.classList.add("completed");
+  if (currentFilter === "pending") {
+    filteredTasks = tasks.filter(function (task) {
+      return task.completed === false;
+    });
+  } else if (currentFilter === "completed") {
+    filteredTasks = tasks.filter(function (task) {
+      return task.completed === true;
+    });
+  }
 
-    // Complete / undo button.
-    const completeButton = document.createElement("button");
-    completeButton.className = "task-check";
-    completeButton.type = "button";
-    completeButton.setAttribute("aria-label", task.completed ? "Mark task as pending" : "Mark task as completed");
-    completeButton.setAttribute("aria-pressed", String(task.completed));
-    completeButton.textContent = task.completed ? "✓" : "";
+  filteredTasks.forEach(function (task) {
+    const li = document.createElement("li");
+    li.className = "task";
 
-    completeButton.addEventListener("click", function () {
+    if (task.completed) {
+      li.classList.add("completed");
+    }
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = task.completed;
+    checkbox.setAttribute("aria-label", "Mark task completed");
+
+    checkbox.addEventListener("change", function () {
       toggleTask(task.id);
     });
 
-    // Task text is added with textContent to avoid treating user input as HTML.
     const taskText = document.createElement("span");
     taskText.className = "task-text";
-    taskText.textContent = task.text;
+    taskText.textContent = task.name;
 
-    // Delete button.
     const deleteButton = document.createElement("button");
     deleteButton.className = "delete-button";
+    deleteButton.textContent = "Delete";
     deleteButton.type = "button";
-    deleteButton.setAttribute("aria-label", "Delete task");
-    deleteButton.title = "Delete task";
-    deleteButton.textContent = "×";
 
     deleteButton.addEventListener("click", function () {
       deleteTask(task.id);
     });
 
-    listItem.append(completeButton, taskText, deleteButton);
-    taskList.appendChild(listItem);
+    li.appendChild(checkbox);
+    li.appendChild(taskText);
+    li.appendChild(deleteButton);
+    taskList.appendChild(li);
   });
 
-  // Show the empty message only when the current filter has no tasks.
-  emptyState.hidden = visibleTasks.length > 0;
-  if (visibleTasks.length === 0) {
-    if (tasks.length === 0) {
-      emptyState.querySelector("h2").textContent = "Nothing here yet";
-      emptyState.querySelector("p").textContent = "Add your first task and get started.";
-    } else {
-      emptyState.querySelector("h2").textContent = "No matching tasks";
-      emptyState.querySelector("p").textContent = "Try another filter to see your tasks.";
-    }
-  }
-
-  // Update the summary numbers.
-  const completedTotal = tasks.filter(function (task) {
-    return task.completed;
+  // Update the task count and empty message.
+  const pendingTasks = tasks.filter(function (task) {
+    return task.completed === false;
   }).length;
-  const pendingTotal = tasks.length - completedTotal;
 
-  totalCount.textContent = tasks.length;
-  completedCount.textContent = completedTotal;
-  pendingCount.textContent = pendingTotal;
-  footerCount.textContent = pendingTotal + (pendingTotal === 1 ? " task left" : " tasks left");
+  taskCount.textContent = pendingTasks + (pendingTasks === 1 ? " task left" : " tasks left");
+  emptyMessage.style.display = filteredTasks.length === 0 ? "block" : "none";
 
-  clearCompletedButton.disabled = completedTotal === 0;
-  clearCompletedButton.style.opacity = completedTotal === 0 ? "0.45" : "1";
+  if (filteredTasks.length === 0 && tasks.length > 0) {
+    emptyMessage.textContent = "No tasks in this category.";
+  } else {
+    emptyMessage.textContent = "No tasks yet. Add one above!";
+  }
 }
 
-// Mark a task complete or pending.
+// Mark a task as completed or pending.
 function toggleTask(taskId) {
   tasks = tasks.map(function (task) {
     if (task.id === taskId) {
-      return { ...task, completed: !task.completed };
+      task.completed = !task.completed;
     }
+
     return task;
   });
 
   saveTasks();
-  renderTasks();
+  showTasks();
 }
 
-// Delete a task by its ID.
+// Delete a task from the list.
 function deleteTask(taskId) {
   tasks = tasks.filter(function (task) {
     return task.id !== taskId;
   });
 
   saveTasks();
-  renderTasks();
+  showTasks();
 }
 
-// Change the current filter (All / Pending / Completed).
+// Change the task filter when a filter button is clicked.
 filterButtons.forEach(function (button) {
   button.addEventListener("click", function () {
     currentFilter = button.dataset.filter;
 
     filterButtons.forEach(function (filterButton) {
-      const isActive = filterButton.dataset.filter === currentFilter;
-      filterButton.classList.toggle("active", isActive);
-      filterButton.setAttribute("aria-pressed", String(isActive));
+      filterButton.classList.remove("active");
     });
 
-    renderTasks();
+    button.classList.add("active");
+    showTasks();
   });
 });
 
-// Remove every completed task.
-clearCompletedButton.addEventListener("click", function () {
-  tasks = tasks.filter(function (task) {
-    return !task.completed;
-  });
-
-  saveTasks();
-  renderTasks();
-});
-
-// Render the saved tasks for the first time.
-renderTasks();
+// Show saved tasks when the page opens.
+showTasks();
