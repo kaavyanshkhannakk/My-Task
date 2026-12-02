@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A simple task tracker to organize your day.">
+  <title>Task Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✓</div>
+        <span>task<span class="brand-accent">flow</span></span>
+      </div>
+      <span class="date-label" id="todayLabel"></span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR PERSONAL SPACE</p>
+      <h1>Make today<br><span>count.</span></h1>
+      <p class="intro-copy">A little progress every day adds up.</p>
+    </section>
+
+    <section class="stats" aria-label="Task summary">
+      <div class="stat-card">
+        <span class="stat-label">Total tasks</span>
+        <strong id="totalCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Completed</span>
+        <strong id="completedCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Left to do</span>
+        <strong id="pendingCount">0</strong>
+      </div>
+    </section>
+
+    <section class="task-panel">
+      <form id="taskForm" class="task-form">
+        <label class="sr-only" for="taskInput">New task</label>
+        <input id="taskInput" type="text" placeholder="What do you need to do?" maxlength="120" autocomplete="off" required>
+        <button type="submit" class="add-button"><span aria-hidden="true">＋</span> Add task</button>
+      </form>
+
+      <div class="task-toolbar">
+        <div class="filters" role="group" aria-label="Filter tasks">
+          <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">All</button>
+          <button class="filter-button" type="button" data-filter="pending" aria-pressed="false">Pending</button>
+          <button class="filter-button" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+        </div>
+        <button id="clearCompleted" class="text-button" type="button">Clear completed</button>
+      </div>
+
+      <ul id="taskList" class="task-list" aria-live="polite"></ul>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">✦</div>
+        <h2>Nothing here yet</h2>
+        <p>Add your first task and get started.</p>
+      </div>
+      <footer class="panel-footer">
+        <span id="footerCount">0 tasks</span>
+        <span><span class="save-dot" aria-hidden="true"></span> Saved on this device</span>
+      </footer>
+    </section>
+
+    <p class="page-note">Small steps. Big things.</p>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
